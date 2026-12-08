@@ -1,5 +1,6 @@
 import { SeatStore, STATE_LABEL, RELEASED } from './state.js';
 import { VirtualList, ROW_HEIGHT } from './virtual-list.js';
+import { JobCenter } from './jobs.js';
 
 performance.mark('app:bootstrap-start');
 
@@ -194,6 +195,97 @@ function queryClientSeat() {
 els.clientQuery.addEventListener('click', queryClientSeat);
 els.clientLookup.addEventListener('keydown', (e) => e.key === 'Enter' && queryClientSeat());
 
+// ---------- 计次作业结果领取（172-3） ----------
+const jobEls = {
+  balance: $('#job-balance'),
+  variant: $('#job-variant'),
+  start: $('#job-start'),
+  claim: $('#job-claim'),
+  details: $('#job-details'),
+  status: $('#job-status'),
+  explain: $('#job-explain'),
+  log: $('#job-log'),
+};
+
+// 下载触发：Worker 已把最终字节准备好，主线程只挂 Blob 并点击锚点
+function saveDownload(filename, bytes) {
+  const blob = new Blob([bytes], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  // 留足下载启动时间再回收，避免文件尚未落盘
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+const center = new JobCenter({ workerUrl: '/src/job-worker.js', downloader: saveDownload });
+
+function renderJobs() {
+  jobEls.balance.textContent = `余额 ${center.balance}`;
+  jobEls.start.disabled = center.executed;
+  // 领取按钮永不因等待而禁用：连续点击由内部 FIFO 队列承接，仅标注忙碌态
+  jobEls.claim.disabled = !center.executed;
+  jobEls.claim.setAttribute('aria-busy', String(center.queueDepth > 0));
+  jobEls.claim.textContent = center.queueDepth > 0
+    ? `领取 J2 结果（排队/准备中 ${center.queueDepth}）`
+    : '领取 J2 结果';
+
+  if (!center.executed) {
+    jobEls.status.textContent = '尚未执行样例。执行后按实际开始的 J1、J2 计次，J3 排队取消不计次。';
+  } else {
+    const summary = center.jobs
+      .map((j) => `${j.id} ${j.note}`)
+      .join('　');
+    jobEls.status.textContent = summary;
+  }
+
+  // 队列中尚未落盘的请求（含 Worker 正在处理的 1 个 + 排队中的）
+  const pendingCount = center.queueDepth;
+  const items = center.history
+    .map((r) => `<li>#${r.seq} 已生成 ${r.variant === 0 ? '原始' : '修订'}明细文件
+      <code>${center.fileName(r.variant)}</code>
+      ｜${r.byteLength} 字节｜等待 ${r.waitMs}ms｜明细指纹 ${r.assetsKey}</li>`);
+  for (let i = 0; i < pendingCount; i += 1) {
+    items.unshift('<li class="is-pending">结果准备中（Worker 计算，不阻塞页面）…</li>');
+  }
+  jobEls.log.innerHTML = items.join('') || '<li class="muted">暂无领取记录。</li>';
+}
+
+function showJobExplanation() {
+  const e = center.explain();
+  jobEls.explain.textContent =
+    `次数依据：实际执行 ${e.startedCount} 次（${e.chargedJobs.join('、')} 计次；` +
+    `${e.failedJobs.join('、')} 失败仍计次；${e.cancelledJobs.join('、')} 排队取消不计次）` +
+    `｜接收记录 ${e.receiptCount} 次（领取不扣余额）｜余额 ${e.balance}`;
+}
+
+jobEls.variant.addEventListener('change', () => {
+  center.chooseVariant(jobEls.variant.value).catch((error) => {
+    jobEls.status.textContent = error.message;
+  });
+});
+jobEls.start.addEventListener('click', async () => {
+  jobEls.start.disabled = true;
+  try {
+    await center.runSample();
+  } catch (error) {
+    jobEls.status.textContent = error.message;
+    jobEls.start.disabled = false;
+  }
+});
+jobEls.claim.addEventListener('click', () => {
+  center.claim().catch((error) => {
+    jobEls.status.textContent = error.message;
+  });
+});
+// 注意：此处刻意不添加任何 disabled 处理，等待期间次数说明始终可操作
+jobEls.details.addEventListener('click', showJobExplanation);
+center.subscribe(renderJobs);
+renderJobs();
+
 store.subscribe(render);
 
 // ---------- 首屏渲染与“首次可操作”标记 ----------
@@ -248,6 +340,7 @@ setInterval(renderPerf, 1000);
 window.__SEAT_APP__ = {
   store,
   list,
+  jobCenter: center,
   syncNotifications,
   snapshotPerf,
   setFilter(text) {

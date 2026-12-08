@@ -1,6 +1,9 @@
 node_modules/
 tests/screenshots/
+tests/job-screenshots/
+tests/downloads/
 tests/report.json
+tests/job-report.json
 *.log
 .DS_Store
 # 题目附件原件，属于题目环境、无需提交（测试在其缺失时自动跳过基线）

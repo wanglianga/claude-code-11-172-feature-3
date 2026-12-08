@@ -155,6 +155,52 @@ button:disabled { opacity: .6; cursor: default; }
 .perf-card { position: sticky; top: 12px; }
 .perf { font-size: 12.5px; color: var(--ink); margin: 0; }
 
+/* 计次作业结果领取（172-3） */
+.jobs-panel {
+  grid-column: 1;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+}
+.job-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin: 10px 0;
+}
+.job-status { margin: 6px 0; font-weight: 600; }
+.job-explain {
+  margin: 6px 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--brand-soft);
+  font-weight: 600;
+  min-height: 22px;
+}
+.job-log {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+}
+.job-log li {
+  font-size: 12.5px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #f5f7fb;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ok);
+}
+.job-log li.is-pending { border-left-color: var(--warn); }
+.job-log .muted { margin: 0; }
+#job-claim[aria-busy="true"] { border-color: var(--warn); }
+
 @media (max-width: 960px) {
   .layout { grid-template-columns: 1fr; }
   .layout > .side { grid-column: 1; grid-row: auto; }

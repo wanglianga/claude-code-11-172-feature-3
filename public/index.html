@@ -49,6 +49,27 @@
     </div>
   </section>
 
+  <section class="jobs-panel" aria-label="计次作业结果领取">
+    <div class="list-head">
+      <h2>计次作业 · 结果领取（172-3）</h2>
+      <p id="job-balance" class="count" aria-live="polite">余额 10</p>
+    </div>
+    <div class="job-controls">
+      <label class="field">J2 明细
+        <select id="job-variant">
+          <option value="0">原始明细（job-0）</option>
+          <option value="1">修订明细（job-1）</option>
+        </select>
+      </label>
+      <button id="job-start" type="button" class="primary">执行样例</button>
+      <button id="job-claim" type="button">领取 J2 结果</button>
+      <button id="job-details" type="button">查看次数依据</button>
+    </div>
+    <p id="job-status" class="job-status" role="status" aria-live="polite">尚未执行样例。</p>
+    <p id="job-explain" class="job-explain" role="status" aria-live="polite"></p>
+    <ul id="job-log" class="job-log"></ul>
+  </section>
+
   <section class="side">
     <div class="card">
       <h2>设备详情与选中行</h2>

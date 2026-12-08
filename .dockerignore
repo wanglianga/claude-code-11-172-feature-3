@@ -1,6 +1,9 @@
 node_modules/
 tests/screenshots/
+tests/job-screenshots/
+tests/downloads/
 tests/report.json
+tests/job-report.json
 .git/
 .gitignore
 Dockerfile

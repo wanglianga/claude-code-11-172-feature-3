@@ -246,9 +246,15 @@ async function runFixed(browser, baseline) {
     `longtask=${firstPaint.perf.maxLongTaskBeforeInteractive}ms（${firstPaint.perf.longTaskCountBeforeInteractive} 个），LoAF 最长帧=${firstPaint.perf.maxLoafBeforeInteractive}ms（${firstPaint.perf.loafCountBeforeInteractive} 帧）`,
   );
   check(
-    'B2 首屏渲染耗时显著低于原始全量 draw',
-    firstPaint.perf.firstRenderDuration < Math.max(4, baseline.drawCost / 2),
-    `修复版首屏渲染 ${firstPaint.perf.firstRenderDuration}ms vs 基线单次 draw ${baseline.drawCost}ms`,
+    baseline.skipped
+      ? 'B2 首屏渲染耗时处于绝对低位（附件基线缺失，改用绝对阈值 <100ms）'
+      : 'B2 首屏渲染耗时显著低于原始全量 draw',
+    baseline.skipped
+      ? firstPaint.perf.firstRenderDuration < 100
+      : firstPaint.perf.firstRenderDuration < Math.max(4, baseline.drawCost / 2),
+    baseline.skipped
+      ? `修复版首屏渲染 ${firstPaint.perf.firstRenderDuration}ms（无基线，绝对阈值 100ms；虚拟列表仅渲染首窗行）`
+      : `修复版首屏渲染 ${firstPaint.perf.firstRenderDuration}ms vs 基线单次 draw ${baseline.drawCost}ms`,
   );
   check(
     'B3 首次可操作耗时 < 1500ms',
@@ -277,9 +283,15 @@ async function runFixed(browser, baseline) {
   });
   report.perf.inputDispatchCostFixed = Math.round(typed.cost * 100) / 100;
   check(
-    'B4 一次筛选键入的同步处理耗时远低于基线全量重建',
-    typed.cost < Math.max(2, baseline.drawCost / 4),
-    `修复版 ${typed.cost.toFixed(2)}ms vs 基线 draw ${baseline.drawCost}ms（键入期间 LoAF 最长帧 ${typed.loafDuringTyping.toFixed(1)}ms）`,
+    baseline.skipped
+      ? 'B4 一次筛选键入的同步处理耗时处于绝对低位（附件基线缺失，改用绝对阈值 <15ms）'
+      : 'B4 一次筛选键入的同步处理耗时远低于基线全量重建',
+    baseline.skipped
+      ? typed.cost < 15
+      : typed.cost < Math.max(2, baseline.drawCost / 4),
+    baseline.skipped
+      ? `修复版 ${typed.cost.toFixed(2)}ms（无基线，绝对阈值 15ms；键入期间 LoAF 最长帧 ${typed.loafDuringTyping.toFixed(1)}ms）`
+      : `修复版 ${typed.cost.toFixed(2)}ms vs 基线 draw ${baseline.drawCost}ms（键入期间 LoAF 最长帧 ${typed.loafDuringTyping.toFixed(1)}ms）`,
   );
   await page.fill('#find', '');
   await page.screenshot({ path: path.join(SHOT_DIR, '01-cold-open.png') });
